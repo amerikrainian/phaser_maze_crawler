@@ -1,15 +1,24 @@
+html,
 body {
     margin: 0;
     padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #0a0c10;
     color: rgba(255, 255, 255, 0.87);
-    background-color: #0f0f0f;
+    /* Stop iOS Safari from scrolling/zooming while playing. */
+    touch-action: none;
+    overscroll-behavior: none;
 }
 
-#app {
+#app,
+#game-container {
     width: 100%;
-    height: 100vh;
-    overflow: hidden;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    height: 100%;
+}
+
+canvas {
+    display: block;
+    touch-action: none;
 }
