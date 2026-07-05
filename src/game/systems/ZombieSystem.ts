@@ -128,7 +128,7 @@ export class ZombieSystem {
         if (distanceToPlayer <= ZOMBIE_BITE_RANGE) {
             zombie.chompTimer -= delta;
             if (zombie.chompTimer <= 0) {
-                this.ctx.hurtPlayer(ZOMBIE_BITE_DAMAGE, true, 'Zombie bite');
+                this.ctx.hurtPlayer(ZOMBIE_BITE_DAMAGE, true, 'Zombie bite', 'zombie');
                 zombie.chompTimer = ZOMBIE_BITE_INTERVAL;
             }
         } else {

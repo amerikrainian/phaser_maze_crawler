@@ -7,6 +7,9 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# Uncompressed audio masters; the shipped copies live in public/assets/audio as .ogg/.m4a
+assets-src
+
 node_modules
 dist
 dist-ssr

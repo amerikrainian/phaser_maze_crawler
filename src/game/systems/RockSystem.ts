@@ -8,6 +8,7 @@ import {
     ROCK_PICKUP_DISTANCE,
     TILE_SIZE,
 } from '../constants';
+import { SoundKeys } from '../audio';
 import { tileCenter, worldToCell } from '../core/grid';
 import { getRockClusterMax, getRockClusterMin, getRockFallInterval } from '../core/difficulty';
 import { shuffle } from '../core/rng';
@@ -95,6 +96,7 @@ export class RockSystem {
 
             if (distance(rock.sprite, this.ctx.playerPosition()) <= ROCK_PICKUP_DISTANCE) {
                 this.onPickup();
+                this.ctx.playSound(SoundKeys.RockPickedUp);
                 this.ctx.setStatus('Rock picked up');
                 this.removeFallingRock(i);
             }
@@ -117,7 +119,7 @@ export class RockSystem {
                 distance(rock.sprite, this.ctx.playerPosition()) < TILE_SIZE * 0.55 &&
                 !this.ctx.isPlayerJumping();
             if (crushesPlayer) {
-                this.ctx.hurtPlayer(ROCK_LAND_DAMAGE, true, 'Rock hit');
+                this.ctx.hurtPlayer(ROCK_LAND_DAMAGE, true, 'Rock hit', 'rock');
                 this.removeFallingRock(index);
             }
         }
@@ -143,6 +145,12 @@ export class RockSystem {
             const cell = worldToCell(rock.sprite, TILE_SIZE);
             if (this.ctx.grid.isBreakableWall(cell)) {
                 this.tiles.smashWall(cell);
+                // The break sound only plays for the smash that opens the
+                // passage through, i.e. the cell beyond is already floor.
+                const beyond = { x: cell.x + rock.direction.x, y: cell.y + rock.direction.y };
+                if (this.ctx.grid.isFloor(beyond.x, beyond.y)) {
+                    this.ctx.playSound(SoundKeys.WallBroken);
+                }
                 this.ctx.setStatus('Wall smashed');
                 this.removeLaunchedRock(i);
                 continue;

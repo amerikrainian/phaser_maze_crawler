@@ -1,4 +1,5 @@
 import * as Phaser from 'phaser';
+import { SOUND_FILES } from '../audio';
 import { SceneKeys } from '../sceneKeys';
 import { HAZARD_ATLAS_CELL, MAZE_ATLAS_CELL, TextureKeys } from '../textures';
 
@@ -20,6 +21,10 @@ export class Preloader extends Phaser.Scene {
         });
         this.load.image(TextureKeys.Portal, 'assets/portal.png');
         this.load.image(TextureKeys.Zombie, 'assets/zombie.png');
+
+        for (const [key, path] of Object.entries(SOUND_FILES)) {
+            this.load.audio(key, [`${path}.ogg`, `${path}.m4a`]);
+        }
     }
 
     create(): void {

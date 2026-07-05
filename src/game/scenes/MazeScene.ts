@@ -15,6 +15,14 @@ import {
     STARTING_MAX_HEALTH,
     TILE_SIZE,
 } from '../constants';
+import {
+    AMBIENCE_KEYS,
+    AMBIENCE_VOLUME,
+    DEATH_SOUNDS,
+    DeathCause,
+    SoundKey,
+    SoundKeys,
+} from '../audio';
 import { FloorGrid, tileCenter, worldToCell } from '../core/grid';
 import { generateMaze } from '../core/mazeGenerator';
 import { createMathChallenge } from '../core/mathChallenge';
@@ -134,6 +142,13 @@ export class MazeScene extends Phaser.Scene implements MazeContext {
             this.zombies.spawnAroundPortal(this.portalCell);
         }
 
+        // A death sound may still be running after a restart from the game
+        // over screen; the level-clear jingle is left to ring across levels.
+        for (const key of Object.values(DEATH_SOUNDS)) {
+            this.sound.removeByKey(key);
+        }
+        this.startAmbience();
+
         this.cameras.main.startFollow(this.player);
         this.updateZoom();
         this.scale.on(Phaser.Scale.Events.RESIZE, this.updateZoom, this);
@@ -223,7 +238,7 @@ export class MazeScene extends Phaser.Scene implements MazeContext {
         return this.jumpTimer > 0;
     }
 
-    hurtPlayer(amount: number, outsideSource: boolean, statusText: string): void {
+    hurtPlayer(amount: number, outsideSource: boolean, statusText: string, cause: DeathCause = 'generic'): void {
         if (this.isDead) {
             return;
         }
@@ -231,12 +246,16 @@ export class MazeScene extends Phaser.Scene implements MazeContext {
         this.status.hurt(amount, outsideSource);
         this.setStatus(statusText);
         if (this.status.isDead) {
-            this.die();
+            this.die(cause);
         }
     }
 
     setStatus(text: string): void {
         this.hudState.status = text;
+    }
+
+    playSound(key: SoundKey): void {
+        this.sound.play(key);
     }
 
     isOccupied(cell: Cell, keepClearOfPlayer = true): boolean {
@@ -331,7 +350,7 @@ export class MazeScene extends Phaser.Scene implements MazeContext {
         for (const event of this.status.update(delta)) {
             switch (event) {
                 case 'died':
-                    this.die();
+                    this.die('generic');
                     return;
                 case 'curse-faded':
                     this.setStatus('Curse faded');
@@ -356,12 +375,14 @@ export class MazeScene extends Phaser.Scene implements MazeContext {
         this.player.setTint(tint);
     }
 
-    private die(): void {
+    private die(cause: DeathCause): void {
         if (this.isDead) {
             return;
         }
 
         this.isDead = true;
+        this.stopAmbience();
+        this.playSound(DEATH_SOUNDS[cause]);
         this.setStatus('Game Over');
         this.updatePlayerTint();
         this.syncHud();
@@ -416,14 +437,17 @@ export class MazeScene extends Phaser.Scene implements MazeContext {
                     EFFECT_LIFETIME,
                 );
                 this.status.heal(APPLE_HEAL_AMOUNT);
+                this.playSound(SoundKeys.Apple);
                 this.setStatus('Apple');
                 break;
             case ChestContent.Teleport:
                 this.teleportPlayer();
+                this.playSound(SoundKeys.Teleport);
                 this.setStatus('Teleported');
                 break;
             case ChestContent.Curse:
                 this.status.applyCurse();
+                this.playSound(SoundKeys.Cursed);
                 this.setStatus('Cursed');
                 break;
             case ChestContent.Math:
@@ -442,6 +466,7 @@ export class MazeScene extends Phaser.Scene implements MazeContext {
     }
 
     private spawnExplosion(position: Vec2): void {
+        this.playSound(SoundKeys.ChestExplode);
         this.effects.add(
             addWorldImage(
                 this,
@@ -503,6 +528,7 @@ export class MazeScene extends Phaser.Scene implements MazeContext {
         if (correct) {
             this.status.heal(this.status.maxHealth);
             this.status.applyInvincibility();
+            this.playSound(SoundKeys.MathCorrect);
             this.setStatus('Correct');
         } else {
             this.spawnExplosion(this.mathChestPosition);
@@ -551,11 +577,30 @@ export class MazeScene extends Phaser.Scene implements MazeContext {
         }
 
         if (distance(this.player, this.portal) <= PORTAL_TRIGGER_DISTANCE) {
+            this.playSound(SoundKeys.LevelClear);
             this.scene.restart({
                 level: this.level + 1,
                 maxHealth: this.status.maxHealth,
                 rocksHeld: this.rocksHeld,
             } satisfies MazeSceneData);
+        }
+    }
+
+    // --- Audio ---
+
+    /** Keeps whatever ambience is already looping (level transitions), otherwise starts one. */
+    private startAmbience(): void {
+        if (AMBIENCE_KEYS.some((key) => this.sound.get(key)?.isPlaying)) {
+            return;
+        }
+
+        const key = AMBIENCE_KEYS[this.rng.intBetween(0, AMBIENCE_KEYS.length - 1)];
+        this.sound.play(key, { loop: true, volume: AMBIENCE_VOLUME });
+    }
+
+    private stopAmbience(): void {
+        for (const key of AMBIENCE_KEYS) {
+            this.sound.removeByKey(key);
         }
     }
 
